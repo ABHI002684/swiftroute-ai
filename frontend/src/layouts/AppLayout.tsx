@@ -75,11 +75,15 @@ function AppLayout() {
   <span>Employees</span>
 </NavLink>
 
-          <a className="nav-link disabled" href="#analytics" aria-disabled="true">
-            <Activity size={18} />
-            <span>Analytics</span>
-            <span className="nav-soon">Soon</span>
-          </a>
+          <NavLink
+  to="/analytics"
+  className={({ isActive }) =>
+    isActive ? 'nav-link active' : 'nav-link'
+  }
+>
+  <Activity size={18} />
+  <span>Analytics</span>
+</NavLink>
         </nav>
 
         <div className="sidebar-bottom">

@@ -4,6 +4,7 @@ import AppLayout from './layouts/AppLayout'
 import Dashboard from './features/dashboard/Dashboard'
 import Deliveries from './features/deliveries/Deliveries'
 import Employees from './features/employees/Employees'
+import Analytics from './features/analytics/Analytics'
 
 function App() {
   return (
@@ -13,6 +14,7 @@ function App() {
           <Route index element={<Dashboard />} />
           <Route path="deliveries" element={<Deliveries />} />
           <Route path="employees" element={<Employees />} />
+          <Route path="analytics" element={<Analytics />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
