@@ -10,6 +10,7 @@ from app.core.database import Base, engine
 from app.models.employee import Employee
 from app.models.delivery import Delivery
 from app.models.delivery_event import DeliveryEvent
+from app.models.conversation import Conversation, ConversationMessage
 
 from app.api.v1.router import api_router
 

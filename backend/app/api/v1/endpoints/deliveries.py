@@ -10,6 +10,8 @@ from app.core.database import get_db
 from app.models.delivery import Delivery
 from app.models.employee import Employee
 from app.models.delivery_event import DeliveryEvent
+from app.services.delivery_risk import assess_delivery_risk
+from app.schemas.delivery_risk import DeliveryRiskResponse
 from app.schemas.delivery_event import DeliveryEventResponse
 from app.schemas.delivery import (
     DeliveryCreate,
@@ -186,6 +188,37 @@ def list_deliveries(
     )
 
     return db.scalars(statement).all()
+
+@router.get(
+    "/risk-assessment",
+    response_model=list[DeliveryRiskResponse],
+)
+def get_delivery_risk_assessment(
+    db: Session = Depends(get_db),
+):
+    statement = (
+        select(Delivery)
+        .where(
+            Delivery.status.notin_(["delivered", "cancelled"])
+        )
+        .order_by(Delivery.id.desc())
+    )
+
+    deliveries = db.scalars(statement).all()
+
+    results = []
+
+    for delivery in deliveries:
+        assessment = assess_delivery_risk(delivery)
+
+        results.append(
+            {
+                "delivery": delivery,
+                **assessment,
+            }
+        )
+
+    return results
 
 
 @router.get("/{delivery_id}", response_model=DeliveryResponse)
