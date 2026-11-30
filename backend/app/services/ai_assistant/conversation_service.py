@@ -85,5 +85,19 @@ class ConversationService:
         db.delete(conversation)
         db.commit()
 
+    @staticmethod
+    def get_all_messages(
+        db: Session,
+        conversation_id: str,
+    ) -> list[ConversationMessage]:
+        return (
+            db.query(ConversationMessage)
+            .filter(
+                ConversationMessage.conversation_id == conversation_id
+            )
+            .order_by(ConversationMessage.created_at.asc())
+            .all()
+        )
+
 
 conversation_service = ConversationService()

@@ -13,12 +13,13 @@ class AssistantChatResponse(BaseModel):
     question: str
     intent: str
     answer: str
-    provider: Literal["local", "cloud"]
+    provider: Literal["local", "cloud", "groq", "openrouter"]
     model: str
 
 
 class ConversationSummary(BaseModel):
     id: str
+    title: str
     created_at: str
     updated_at: str
 

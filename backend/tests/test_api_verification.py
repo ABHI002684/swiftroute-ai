@@ -119,7 +119,7 @@ def test_ai_assistant_successful_chat(client, monkeypatch):
 
     monkeypatch.setattr(
         llm_service,
-        "generate_response",
+        "generate_with_tools",
         mock_generate,
     )
 
@@ -136,19 +136,18 @@ def test_ai_assistant_successful_chat(client, monkeypatch):
 
     assert data["intent"] == "overview"
     assert data["provider"] == settings.LLM_PROVIDER
-    assert data["model"] == settings.LLM_MODEL
+    assert data["model"] == llm_service.model
+    assert data["answer"] == "Here is your delivery overview."
+    assert data["conversation_id"]
 
-    assert "DELIVERY OPERATIONS OVERVIEW" in data["answer"]
-    assert "Total deliveries: 0" in data["answer"]
-    assert "Completion rate: 0.00%" in data["answer"]
+    mock_generate.assert_awaited_once()
 
-    mock_generate.assert_not_awaited()
 
 
 def test_ai_assistant_llm_fallback(client, monkeypatch):
     monkeypatch.setattr(
         llm_service,
-        "generate_response",
+        "generate_with_tools",
         AsyncMock(
             side_effect=LLMServiceError("LLM unavailable")
         ),
@@ -161,19 +160,19 @@ def test_ai_assistant_llm_fallback(client, monkeypatch):
         },
     )
 
-    assert response.status_code == 200
-
-    data = response.json()
-
-    assert data["intent"] == "overview"
-    assert "DELIVERY OPERATIONS OVERVIEW" in data["answer"]
+    assert response.status_code == 502
+    assert response.json()["detail"] == "LLM unavailable"
 
 
 def test_ai_assistant_risk_intent(client, monkeypatch):
+    mock_generate = AsyncMock(
+        return_value="Here is the risk report."
+    )
+
     monkeypatch.setattr(
         llm_service,
-        "generate_response",
-        AsyncMock(return_value="Here is the risk report."),
+        "generate_with_tools",
+        mock_generate,
     )
 
     response = client.post(
@@ -185,14 +184,20 @@ def test_ai_assistant_risk_intent(client, monkeypatch):
 
     assert response.status_code == 200
     assert response.json()["intent"] == "risk"
-    assert "DELIVERY RISK REPORT" in response.json()["answer"]
+    assert response.json()["answer"] == "Here is the risk report."
+
+    mock_generate.assert_awaited_once()
 
 
 def test_ai_assistant_recent_intent(client, monkeypatch):
+    mock_generate = AsyncMock(
+        return_value="Here are the latest deliveries."
+    )
+
     monkeypatch.setattr(
         llm_service,
-        "generate_response",
-        AsyncMock(return_value="Here are the latest deliveries."),
+        "generate_with_tools",
+        mock_generate,
     )
 
     response = client.post(
@@ -204,7 +209,10 @@ def test_ai_assistant_recent_intent(client, monkeypatch):
 
     assert response.status_code == 200
     assert response.json()["intent"] == "recent"
-    assert "RECENT DELIVERY REPORT" in response.json()["answer"]
+    assert response.json()["answer"] == "Here are the latest deliveries."
+
+    mock_generate.assert_awaited_once()
+
 
 
 def test_ai_assistant_rejects_short_question(client):

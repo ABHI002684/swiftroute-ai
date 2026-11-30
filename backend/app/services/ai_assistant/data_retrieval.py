@@ -139,9 +139,10 @@ class LogisticsDataRetriever:
 
     @staticmethod
     def get_employee_workload(
-        db: Session,
-        limit: int = 20,
-        city: str | None = None,
+            db: Session,
+            limit: int = 20,
+            city: str | None = None,
+            only_assigned: bool = False,
     ) -> list[dict]:
         query = (
             select(
@@ -166,15 +167,19 @@ class LogisticsDataRetriever:
         if city:
             query = query.where(Employee.city.ilike(city))
 
+        query = query.group_by(
+            Employee.id,
+            Employee.employee_code,
+            Employee.name,
+            Employee.city,
+            Employee.is_active,
+        )
+
+        if only_assigned:
+            query = query.having(func.count(Delivery.id) > 0)
+
         query = (
             query
-            .group_by(
-                Employee.id,
-                Employee.employee_code,
-                Employee.name,
-                Employee.city,
-                Employee.is_active,
-            )
             .order_by(
                 func.count(Delivery.id).desc(),
                 Employee.name,
@@ -241,6 +246,29 @@ class LogisticsDataRetriever:
 
         return results
 
+
+    @staticmethod
+    def get_delayed_deliveries_by_city(db: Session) -> list[dict]:
+        rows = db.execute(
+            select(
+                Delivery.city,
+                func.count(Delivery.id).label("delayed_deliveries"),
+            )
+            .where(Delivery.status == "delayed")
+            .group_by(Delivery.city)
+            .order_by(
+                func.count(Delivery.id).desc(),
+                Delivery.city.asc(),
+            )
+        ).all()
+
+        return [
+            {
+                "city": row.city,
+                "delayed_deliveries": row.delayed_deliveries,
+            }
+            for row in rows
+        ]
 
     @staticmethod
     def get_city_summary(db: Session, city: str) -> dict:

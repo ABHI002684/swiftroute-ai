@@ -25,3 +25,49 @@ def test_logistics_data_retrieval():
 
     finally:
         db.close()
+
+
+def test_delayed_deliveries_are_aggregated_by_city():
+    db = SessionLocal()
+
+    try:
+        results = (
+            logistics_data_retriever
+            .get_delayed_deliveries_by_city(db)
+        )
+
+        assert isinstance(results, list)
+
+        counts = [
+            item["delayed_deliveries"]
+            for item in results
+        ]
+
+        assert counts == sorted(counts, reverse=True)
+
+        for item in results:
+            assert item["city"] is not None
+            assert item["delayed_deliveries"] > 0
+
+    finally:
+        db.close()
+
+
+def test_employee_workload_only_returns_assigned_employees():
+    db = SessionLocal()
+
+    try:
+        employees = (
+            logistics_data_retriever.get_employee_workload(
+                db,
+                only_assigned=True,
+            )
+        )
+
+        assert all(
+            employee["assigned_deliveries"] > 0
+            for employee in employees
+        )
+
+    finally:
+        db.close()
