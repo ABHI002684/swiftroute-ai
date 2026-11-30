@@ -1,6 +1,7 @@
 
 import {
   Activity,
+  Bot,
   Clock3,
   LayoutDashboard,
   Package,
@@ -14,6 +15,7 @@ const pageNames: Record<string, string> = {
   '/deliveries': 'Deliveries',
   '/employees': 'Employees',
   '/analytics': 'Analytics',
+  '/assistant': 'AI Assistant',
 }
 
 function AppLayout() {
@@ -44,46 +46,40 @@ function AppLayout() {
         <div className="nav-section-label">WORKSPACE</div>
 
         <nav className="sidebar-nav">
-          <NavLink
-            to="/"
-            end
-            className={({ isActive }) =>
-              isActive ? 'nav-link active' : 'nav-link'
-            }
-          >
+          <NavLink to="/" end className={({ isActive }) =>
+            isActive ? 'nav-link active' : 'nav-link'
+          }>
             <LayoutDashboard size={18} />
             <span>Dashboard</span>
           </NavLink>
 
-          <NavLink
-            to="/deliveries"
-            className={({ isActive }) =>
-              isActive ? 'nav-link active' : 'nav-link'
-            }
-          >
+          <NavLink to="/deliveries" className={({ isActive }) =>
+            isActive ? 'nav-link active' : 'nav-link'
+          }>
             <Package size={18} />
             <span>Deliveries</span>
           </NavLink>
 
-          <NavLink
-  to="/employees"
-  className={({ isActive }) =>
-    isActive ? 'nav-link active' : 'nav-link'
-  }
->
-  <Users size={18} />
-  <span>Employees</span>
-</NavLink>
+          <NavLink to="/employees" className={({ isActive }) =>
+            isActive ? 'nav-link active' : 'nav-link'
+          }>
+            <Users size={18} />
+            <span>Employees</span>
+          </NavLink>
 
-          <NavLink
-  to="/analytics"
-  className={({ isActive }) =>
-    isActive ? 'nav-link active' : 'nav-link'
-  }
->
-  <Activity size={18} />
-  <span>Analytics</span>
-</NavLink>
+          <NavLink to="/analytics" className={({ isActive }) =>
+            isActive ? 'nav-link active' : 'nav-link'
+          }>
+            <Activity size={18} />
+            <span>Analytics</span>
+          </NavLink>
+
+          <NavLink to="/assistant" className={({ isActive }) =>
+            isActive ? 'nav-link active' : 'nav-link'
+          }>
+            <Bot size={18} />
+            <span>AI Assistant</span>
+          </NavLink>
         </nav>
 
         <div className="sidebar-bottom">
