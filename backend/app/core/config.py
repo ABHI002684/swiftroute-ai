@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     API_V1_PREFIX: str = "/api/v1"
     DATABASE_URL: str = "sqlite:///./swiftroute.db"
     DEBUG: bool = True
+    CORS_ORIGINS: str = "http://localhost:5173"
 
     LLM_PROVIDER: Literal[
     "local", "cloud", "groq", "openrouter"
