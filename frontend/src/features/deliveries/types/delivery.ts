@@ -80,3 +80,11 @@ export interface DeliveryEvent {
   employee_name: string | null
   created_at: string
 }
+
+export interface DeliveryRiskAssessment {
+  delivery: Delivery
+  risk_score: number
+  risk_level: 'low' | 'medium' | 'high'
+  risk_reasons: string[]
+  recommended_action: string
+}

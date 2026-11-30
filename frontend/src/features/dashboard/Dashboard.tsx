@@ -7,13 +7,13 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock3,
-  LayoutDashboard,
   MapPin,
   Package,
   RefreshCw,
   Truck,
   Users,
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import type { LucideIcon } from 'lucide-react'
 import {
   Cell,
@@ -25,7 +25,7 @@ import {
 
 import api from '../../services/api'
 import type { DashboardOverview } from './types/dashboard'
-import '../../App.css'
+import type { DeliveryRiskAssessment } from '../deliveries/types/delivery'
 
 const statusColors: Record<string, string> = {
   Delivered: '#16a36a',
@@ -64,6 +64,9 @@ function MetricCard({
 
 function Dashboard() {
   const [overview, setOverview] = useState<DashboardOverview | null>(null)
+  const [riskAssessments, setRiskAssessments] = useState<
+  DeliveryRiskAssessment[]
+>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
@@ -78,8 +81,13 @@ function Dashboard() {
     setError('')
 
     try {
-      const response = await api.get<DashboardOverview>('/dashboard/overview')
-      setOverview(response.data)
+      const [overviewResponse, riskResponse] = await Promise.all([
+  api.get<DashboardOverview>('/dashboard/overview'),
+  api.get<DeliveryRiskAssessment[]>('/deliveries/risk-assessment'),
+])
+
+setOverview(overviewResponse.data)
+setRiskAssessments(riskResponse.data)
     } catch {
       setError(
         'Unable to load dashboard data. Check that the backend is running and try again.',
@@ -93,12 +101,19 @@ function Dashboard() {
   useEffect(() => {
   const controller = new AbortController()
 
-  api
-    .get<DashboardOverview>('/dashboard/overview', {
+  Promise.all([
+    api.get<DashboardOverview>('/dashboard/overview', {
       signal: controller.signal,
-    })
-    .then((response) => {
-      setOverview(response.data)
+    }),
+    api.get<DeliveryRiskAssessment[]>('/deliveries/risk-assessment', {
+      signal: controller.signal,
+    }),
+  ])
+    .then(([overviewResponse, riskResponse]) => {
+      if (controller.signal.aborted) return
+
+      setOverview(overviewResponse.data)
+      setRiskAssessments(riskResponse.data)
     })
     .catch(() => {
       if (!controller.signal.aborted) {
@@ -116,91 +131,47 @@ function Dashboard() {
   return () => controller.abort()
 }, [])
 
-  const statusData = useMemo(() => {
-    if (!overview) return []
+const statusData = useMemo(() => {
+  if (!overview) return []
 
-    return [
-      { name: 'Delivered', value: overview.delivered },
-      { name: 'Pending', value: overview.pending },
-      { name: 'In transit', value: overview.in_transit },
-      { name: 'Delayed', value: overview.delayed },
-      { name: 'Failed', value: overview.failed },
-    ]
-  }, [overview])
+  return [
+    { name: 'Delivered', value: overview.delivered },
+    { name: 'Pending', value: overview.pending },
+    { name: 'In transit', value: overview.in_transit },
+    { name: 'Delayed', value: overview.delayed },
+    { name: 'Failed', value: overview.failed },
+  ]
+}, [overview])
 
   const visibleStatusTotal = statusData.reduce(
   (total, item) => total + item.value,
   0,
   )
-  const formattedDate = new Intl.DateTimeFormat('en-IN', {
-    weekday: 'short',
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date())
+
+const riskSummary = useMemo(
+  () => ({
+    high: riskAssessments.filter(
+      (item) => item.risk_level === 'high',
+    ).length,
+    medium: riskAssessments.filter(
+      (item) => item.risk_level === 'medium',
+    ).length,
+    low: riskAssessments.filter(
+      (item) => item.risk_level === 'low',
+    ).length,
+  }),
+  [riskAssessments],
+)
+
+const topRiskDeliveries = useMemo(
+  () =>
+    [...riskAssessments]
+      .sort((a, b) => b.risk_score - a.risk_score)
+      .slice(0, 5),
+  [riskAssessments],
+)
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-mark">
-            <Truck size={23} />
-          </div>
-          <div>
-            <div className="brand-name">SwiftRoute</div>
-            <div className="brand-subtitle">INTELLIGENT LOGISTICS</div>
-          </div>
-        </div>
-
-        <div className="nav-section-label">WORKSPACE</div>
-        <nav className="sidebar-nav">
-          <a className="nav-link active" href="#dashboard">
-            <LayoutDashboard size={18} />
-            <span>Dashboard</span>
-          </a>
-          <a className="nav-link disabled" href="#deliveries" aria-disabled="true">
-            <Package size={18} />
-            <span>Deliveries</span>
-            <span className="nav-soon">Soon</span>
-          </a>
-          <a className="nav-link disabled" href="#employees" aria-disabled="true">
-            <Users size={18} />
-            <span>Employees</span>
-            <span className="nav-soon">Soon</span>
-          </a>
-          <a className="nav-link disabled" href="#analytics" aria-disabled="true">
-            <Activity size={18} />
-            <span>Analytics</span>
-            <span className="nav-soon">Soon</span>
-          </a>
-        </nav>
-
-        <div className="sidebar-bottom">
-          <div className="system-status">
-            <span className="status-dot" />
-            <div>
-              <strong>Operations system</strong>
-              <small>Dashboard workspace</small>
-            </div>
-          </div>
-          <div className="sidebar-version">SWIFTROUTE AI · DEMO</div>
-        </div>
-      </aside>
-
-      <main className="main-content" id="dashboard">
-        <header className="topbar">
-          <div className="breadcrumb">
-            Workspace <span>/</span> <strong>Dashboard</strong>
-          </div>
-          <div className="topbar-right">
-            <span className="date-label">
-              <Clock3 size={15} />
-              {formattedDate}
-            </span>
-            <div className="avatar">SR</div>
-          </div>
-        </header>
-
         <section className="dashboard-content">
           <div className="page-heading">
             <div>
@@ -282,6 +253,78 @@ function Dashboard() {
                   detail="Available workforce"
                 />
               </section>
+
+              <section className="risk-monitoring">
+  <div className="risk-monitoring-heading">
+    <div>
+      <div className="eyebrow">DELIVERY INTELLIGENCE</div>
+      <h2>Risk monitoring</h2>
+      <p>Identify deliveries that may require operational intervention.</p>
+    </div>
+
+    <Link to="/deliveries" className="risk-view-all">
+      View all deliveries <ArrowRight size={15} />
+    </Link>
+  </div>
+
+  <div className="risk-metrics">
+    <article className="risk-metric high">
+      <span>High risk</span>
+      <strong>{riskSummary.high}</strong>
+    </article>
+
+    <article className="risk-metric medium">
+      <span>Medium risk</span>
+      <strong>{riskSummary.medium}</strong>
+    </article>
+
+    <article className="risk-metric low">
+      <span>Low risk</span>
+      <strong>{riskSummary.low}</strong>
+    </article>
+  </div>
+
+  <div className="risk-delivery-list">
+    <h3>Highest-risk deliveries</h3>
+
+    {topRiskDeliveries.length === 0 ? (
+      <div className="empty-chart">
+        No active delivery risks found.
+      </div>
+    ) : (
+      topRiskDeliveries.map((item) => (
+        <article
+          className="risk-delivery-item"
+          key={item.delivery.id}
+        >
+          <div className="risk-delivery-main">
+            <div>
+              <strong>{item.delivery.tracking_number}</strong>
+              <small>
+                {item.delivery.customer_name} · {item.delivery.city}
+              </small>
+            </div>
+
+            <span className={`risk-badge ${item.risk_level}`}>
+              {item.risk_level.toUpperCase()} · {item.risk_score}
+            </span>
+          </div>
+
+          <div className="risk-reasons">
+            {item.risk_reasons.map((reason) => (
+              <span key={reason}>{reason}</span>
+            ))}
+          </div>
+
+          <p className="risk-recommendation">
+            <strong>Recommended action:</strong>{' '}
+            {item.recommended_action}
+          </p>
+        </article>
+      ))
+    )}
+  </div>
+</section>
 
               <section className="insight-grid">
                 <article className="panel chart-panel">
@@ -439,11 +482,9 @@ function Dashboard() {
                 Retry
               </button>
             </div>
-          )}
-        </section>
-      </main>
-    </div>
-  )
+                    )}
+  </section>
+)
 }
 
 export default Dashboard

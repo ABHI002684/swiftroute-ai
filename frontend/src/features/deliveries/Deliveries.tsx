@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from 'react'
 import { Plus, RefreshCw } from 'lucide-react'
 
@@ -8,6 +7,7 @@ import {
   getDeliveries,
   getEmployees,
   updateDelivery,
+  getDeliveryRiskAssessments
 } from './services/deliveryService'
 
 import type {
@@ -15,6 +15,7 @@ import type {
   DeliveryCreate,
   DeliveryFilters as Filters,
   DeliveryUpdate,
+  DeliveryRiskAssessment,
   Employee,
 } from './types/delivery'
 
@@ -26,6 +27,9 @@ import UpdateDeliveryModal from './components/UpdateDeliveryModal'
 function Deliveries() {
   const [deliveries, setDeliveries] = useState<Delivery[]>([])
   const [employees, setEmployees] = useState<Employee[]>([])
+  const [riskAssessments, setRiskAssessments] = useState<
+  DeliveryRiskAssessment[]
+>([])
   const [filters, setFilters] = useState<Filters>({
     skip: 0,
     limit: 50,
@@ -41,13 +45,15 @@ function Deliveries() {
     setError('')
 
     try {
-      const [deliveryData, employeeData] = await Promise.all([
-        getDeliveries(filters),
-        getEmployees(),
-      ])
+      const [deliveryData, employeeData, riskData] = await Promise.all([
+  getDeliveries(filters),
+  getEmployees(),
+  getDeliveryRiskAssessments(),
+])
 
-      setDeliveries(deliveryData)
-      setEmployees(employeeData)
+setDeliveries(deliveryData)
+setEmployees(employeeData)
+setRiskAssessments(riskData)
     } catch {
       setError('Unable to load deliveries. Check that the backend is running.')
     } finally {
@@ -58,14 +64,19 @@ function Deliveries() {
   useEffect(() => {
   const controller = new AbortController()
 
-  Promise.all([getDeliveries(filters), getEmployees()])
-    .then(([deliveryData, employeeData]) => {
-      if (controller.signal.aborted) return
+  Promise.all([
+  getDeliveries(filters),
+  getEmployees(),
+  getDeliveryRiskAssessments(),
+])
+    .then(([deliveryData, employeeData, riskData]) => {
+  if (controller.signal.aborted) return
 
-      setDeliveries(deliveryData)
-      setEmployees(employeeData)
-      setError('')
-    })
+  setDeliveries(deliveryData)
+  setEmployees(employeeData)
+  setRiskAssessments(riskData)
+  setError('')
+})
     .catch(() => {
       if (!controller.signal.aborted) {
         setError('Unable to load deliveries. Check that the backend is running.')
@@ -148,7 +159,28 @@ function Deliveries() {
       </div>
 
       {error && <div className="error-banner">{error}</div>}
+      <div className="risk-summary">
+  <div className="risk-summary-card">
+    <span>High risk</span>
+    <strong>
+      {riskAssessments.filter((item) => item.risk_level === 'high').length}
+    </strong>
+  </div>
 
+  <div className="risk-summary-card">
+    <span>Medium risk</span>
+    <strong>
+      {riskAssessments.filter((item) => item.risk_level === 'medium').length}
+    </strong>
+  </div>
+
+  <div className="risk-summary-card">
+    <span>Low risk</span>
+    <strong>
+      {riskAssessments.filter((item) => item.risk_level === 'low').length}
+    </strong>
+  </div>
+</div>
       <div className="panel delivery-list-panel">
         <div className="delivery-list-heading">
           <div>
@@ -170,11 +202,12 @@ function Deliveries() {
         ) : (
           <>
             <DeliveryTable
-              deliveries={deliveries}
-              onView={openView}
-              onEdit={openEdit}
-              onCancel={handleCancel}
-            />
+  deliveries={deliveries}
+  riskAssessments={riskAssessments}
+  onView={openView}
+  onEdit={openEdit}
+  onCancel={handleCancel}
+/>
 
             <div className="delivery-pagination">
               <button

@@ -1,10 +1,14 @@
 
 import { Eye, Pencil, XCircle } from 'lucide-react'
 
-import type { Delivery } from '../types/delivery'
+import type {
+  Delivery,
+  DeliveryRiskAssessment,
+} from '../types/delivery'
 
 interface Props {
   deliveries: Delivery[]
+  riskAssessments: DeliveryRiskAssessment[]
   onView: (delivery: Delivery) => void
   onEdit: (delivery: Delivery) => void
   onCancel: (delivery: Delivery) => void
@@ -15,6 +19,7 @@ const formatStatus = (status: string) =>
 
 function DeliveryTable({
   deliveries,
+  riskAssessments,
   onView,
   onEdit,
   onCancel,
@@ -27,6 +32,13 @@ function DeliveryTable({
     )
   }
 
+  const riskByDeliveryId = new Map(
+    riskAssessments.map((assessment) => [
+      assessment.delivery.id,
+      assessment,
+    ]),
+  )
+
   return (
     <div className="delivery-table-wrapper">
       <table className="delivery-table">
@@ -37,6 +49,7 @@ function DeliveryTable({
             <th>City</th>
             <th>Priority</th>
             <th>Status</th>
+            <th>Risk</th>
             <th>Scheduled delivery</th>
             <th>Actions</th>
           </tr>
@@ -47,6 +60,8 @@ function DeliveryTable({
             const terminal = ['delivered', 'cancelled'].includes(
               delivery.status,
             )
+
+            const assessment = riskByDeliveryId.get(delivery.id)
 
             return (
               <tr key={delivery.id}>
@@ -70,10 +85,27 @@ function DeliveryTable({
                 </td>
 
                 <td>
+                  {assessment ? (
+                    <span
+                      className={`risk-badge ${assessment.risk_level}`}
+                      title={[
+                        ...assessment.risk_reasons,
+                        `Recommended action: ${assessment.recommended_action}`,
+                      ].join('\n')}
+                    >
+                      {assessment.risk_level.toUpperCase()} ·{' '}
+                      {assessment.risk_score}
+                    </span>
+                  ) : (
+                    <span className="risk-unavailable">N/A</span>
+                  )}
+                </td>
+
+                <td>
                   {delivery.scheduled_delivery
-                    ? new Date(delivery.scheduled_delivery).toLocaleString(
-                        'en-IN',
-                      )
+                    ? new Date(
+                        delivery.scheduled_delivery,
+                      ).toLocaleString('en-IN')
                     : 'Not scheduled'}
                 </td>
 

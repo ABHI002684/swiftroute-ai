@@ -8,6 +8,7 @@ import type {
   Employee,
   DeliveryFilters,
   DeliveryEvent,
+  DeliveryRiskAssessment,
 } from '../types/delivery'
 
 export async function getDeliveries(
@@ -63,6 +64,14 @@ export async function getDeliveryHistory(
 ): Promise<DeliveryEvent[]> {
   const response = await api.get<DeliveryEvent[]>(
     `/deliveries/${id}/history`,
+  )
+
+  return response.data
+}
+
+export async function getDeliveryRiskAssessments(): Promise<DeliveryRiskAssessment[]> {
+  const response = await api.get<DeliveryRiskAssessment[]>(
+    '/deliveries/risk-assessment',
   )
 
   return response.data
